@@ -6,22 +6,23 @@ Herdr restores your spaces, tabs and terminals after a reboot, but each terminal
 
 ![claude-resume](preview.png)
 
-*Illustration: the mod itself draws nothing.*
+*Illustration of the dialog shown while sessions come back.*
 
 ## How it works
 
 - While Claude Code runs in a tab, the mod notes its session id on the terminal as labels (`claude.session`, `claude.cwd`, `claude.shell`). herdr-core stores labels with the terminal, so they survive a reboot.
-- When a labelled terminal comes back as a fresh shell, the mod types `claude --resume <id>` into it, in the session's folder, and shows a notification:
+- When a labelled terminal comes back as a fresh shell, the mod types `claude --resume <id>` into it, in the session's folder:
   - POSIX shell (macOS, Linux): `cd -- '<folder>' && claude --resume <id>`
   - PowerShell (Windows): `Set-Location -LiteralPath '<folder>'; if ($?) { claude --resume <id> }`
+- While that happens, a dialog dims the window, says that your terminals came back after a reboot, and lists the tabs with a progress bar, so you know to wait. Keys do not reach the shells while it is open. It closes on its own once every tab shows Claude again, and a notification says how many sessions are back. A tab where Claude has not appeared after 20 seconds is marked "did not start". Esc hides the dialog earlier; the tabs keep loading.
 - If you leave Claude yourself (`/exit`), the shell is still the same one, so the mod drops the labels and resumes nothing.
 
-It looks every 30 seconds, and every 5 seconds while a recovered terminal is waiting. It resumes at most 4 terminals per look.
+The first look comes 0.3 seconds after Herdr opens. For the first 20 seconds the mod looks every 2 seconds, because herdr-core may still be bringing terminals back; after that, every 30 seconds. While sessions are coming back it looks every second and starts at most 4 Claudes per look.
 
 ## Install
 
 1. Copy `mods/claude-resume/` to `~/.config/herdr-app/mods/claude-resume/`.
-2. The mod draws nothing, so it has to be placed in your layout by hand. Herdr's own layouts are replaced on every start, so clone the one you use first:
+2. The mod has no panel of its own, so it has to be placed in your layout by hand. Herdr's own layouts are replaced on every start, so clone the one you use first:
 
    ```sh
    herdr-app do layout.clone '{"name":"main","as":"herdr-claude"}'
@@ -57,15 +58,15 @@ Start-Process herdr-app -ArgumentList 'check', "`"$HOME\.config\herdr-app\mods\c
 
 ## What it touches
 
-The mod runs `hc` (list terminals, read and set labels, send the resume command) and, for process start times, `ps` on macOS and Linux or `powershell.exe` with `Get-Process` on Windows. It reads `~/.claude/sessions/<pid>.json`. It does not use the network and does not change Claude Code's settings.
+The mod runs `hc` (list terminals, read and set labels, send the resume command) and, for process start times, `ps` on macOS and Linux or `powershell.exe` with `Get-Process` on Windows. It reads `~/.claude/sessions/<pid>.json` and keeps what the dialog shows in Herdr's shared state under `claude-resume.progress`. It does not use the network and does not change Claude Code's settings.
 
 ## Limits
 
 - It lives in the Herdr window: sessions are noted and resumed only while the app is open.
 - A session that ran for less than about 30 seconds before the reboot may not have been noted.
 - Platforms:
-  - Windows 11 with Windows PowerShell 5.1: tested. Noting a session, forgetting it after `/exit` and resuming a recovered terminal were checked with this version; an earlier version of the same logic resumed 9 sessions after a real reboot.
-  - macOS: tested. Noting a session and forgetting it after `/exit` were checked, and this version resumed 5 sessions after a real reboot.
+  - macOS: this version was checked with simulated recovered terminals (six tabs at once, one of which could not start), plus noting a session and forgetting it after `/exit`. The version before it, without the dialog and with slower looks, resumed 5 sessions after a real reboot.
+  - Windows 11 with Windows PowerShell 5.1: this version has not been run there yet. The version before it was tested (noting a session, forgetting it after `/exit`, resuming a recovered terminal), and an earlier one resumed 9 sessions after a real reboot.
   - Linux: written for it, not tested yet.
 - On Windows the terminal's shell must be PowerShell (`powershell.exe` or `pwsh`). A `cmd.exe` tab gets the POSIX command, which fails there and starts nothing.
 - Claude Code is recognised by its native binary (`claude`, `claude.exe`), as the native installer puts it. An npm install runs under `node` and is not recognised.
