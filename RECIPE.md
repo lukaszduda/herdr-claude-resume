@@ -10,7 +10,7 @@ After a reboot, Herdr brings every terminal back as a plain shell. With this mod
 - After a reboot or a herdr-core restart, each tab that was running Claude Code gets the resume command typed into its shell, a few seconds after the window opens:
   - POSIX shell: `cd -- '<folder>' && claude --resume <session id>`;
   - PowerShell (`powershell.exe`, `pwsh`): `Set-Location -LiteralPath '<folder>'; if ($?) { claude --resume <session id> }`.
-- One notification per look, titled "Resuming Claude sessions", with the resumed tabs' titles (or addresses) separated by commas.
+- One notification per look, titled "Resuming Claude sessions", with the resumed tabs' titles (or their `where` labels, or addresses) separated by commas.
 
 ## How it behaves
 
