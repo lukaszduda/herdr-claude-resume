@@ -6,10 +6,13 @@
 // fresh shell, this mod types `claude --resume <id>` into it. Leaving Claude
 // yourself (/exit) keeps the same shell, so the labels are dropped instead.
 //
+// macOS and Linux: POSIX shells, start times from `ps`.
+// Windows: PowerShell (powershell.exe or pwsh), start times from Get-Process.
+//
 // Draws nothing: it sits in the layout as an empty floating block.
 
 import { View, div } from "gpui-kit";
-import { checking, exec, hc, home, notify, readTextFile } from "herdr";
+import { checking, exec, hc, home, notify, readTextFile, window as appWindow } from "herdr";
 
 const EVERY_MS = 30000; // how often sessions are noted
 const SOON_MS = 5000; // the next look while a recovered terminal waits
@@ -17,8 +20,29 @@ const FIRST_MS = 3000;
 const MAX_PER_CYCLE = 4;
 const SESSION_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-const quote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
-const isClaude = (fg) => /(^|\/)claude$/.test(fg?.argv?.[0] ?? "");
+let platform;
+const onWindows = () => {
+  if (platform === undefined) platform = appWindow().platform;
+  return platform === "windows";
+};
+
+// "/usr/local/bin/claude", "C:\...\claude.EXE", "-zsh" -> "claude", "claude", "-zsh"
+const program = (path) => String(path ?? "").split(/[\\/]/).pop().replace(/\.exe$/i, "").toLowerCase();
+const isClaude = (fg) => program(fg?.argv?.[0]) === "claude";
+const isPowerShell = (fg) => ["powershell", "pwsh"].includes(program(fg?.argv?.[0] || fg?.name));
+
+const posixQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+// PowerShell also treats curly single quotes as quotes; doubling escapes any of them.
+const psQuote = (s) => `'${String(s).replace(/['\u2018\u2019\u201a\u201b]/g, "$&$&")}'`;
+
+function resumeCommand(fg, cwd, id) {
+  if (isPowerShell(fg)) {
+    return cwd
+      ? `Set-Location -LiteralPath ${psQuote(cwd)}; if ($?) { claude --resume ${id} }`
+      : `claude --resume ${id}`;
+  }
+  return `${cwd ? `cd -- ${posixQuote(cwd)} && ` : ""}claude --resume ${id}`;
+}
 
 async function json(args) {
   const r = await hc([...args, "--json"]);
@@ -28,13 +52,26 @@ async function json(args) {
 // pid -> start time, so a pid reused after a reboot is not taken for the old shell.
 async function startTimes(pids) {
   const out = {};
-  if (!pids.length) return out;
-  const r = await exec("env", ["LC_ALL=C", "ps", "-o", "pid=,lstart=", "-p", pids.join(",")]);
+  const ids = pids.filter((p) => Number.isInteger(p) && p > 0);
+  if (!ids.length) return out;
+  const r = onWindows()
+    ? await exec("powershell.exe", [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `Get-Process -Id ${ids.join(",")} -ErrorAction SilentlyContinue | ForEach-Object { '{0} {1}' -f $_.Id, $_.StartTime.ToUniversalTime().ToString('o') }`,
+      ])
+    : await exec("env", ["LC_ALL=C", "ps", "-o", "pid=,lstart=", "-p", ids.join(",")]);
   for (const line of r.stdout.split("\n")) {
     const m = /^\s*(\d+)\s+(.+?)\s*$/.exec(line);
     if (m) out[m[1]] = m[2];
   }
   return out;
+}
+
+function sessionFile(pid) {
+  const sep = onWindows() ? "\\" : "/";
+  return [home(), ".claude", "sessions", `${pid}.json`].join(sep);
 }
 
 export default class ClaudeResume extends View {
@@ -82,7 +119,7 @@ export default class ClaudeResume extends View {
 
       if (fg && fg.pid !== t.pid && isClaude(fg)) {
         delete this.waiting[t.address];
-        const text = await readTextFile(`${home()}/.claude/sessions/${fg.pid}.json`);
+        const text = await readTextFile(sessionFile(fg.pid));
         let s = null;
         try { s = text ? JSON.parse(text) : null; } catch { s = null; }
         if (!s || s.pid !== fg.pid || !SESSION_ID.test(s.sessionId ?? "")) continue;
@@ -95,8 +132,9 @@ export default class ClaudeResume extends View {
 
       const id = labels["claude.session"];
       if (!id) continue;
-      // Only act on an idle shell: another program may be running after Claude.
-      if (!fg || fg.pid !== t.pid) continue;
+      // Only act on an idle shell: another program may be running after Claude,
+      // and a terminal whose own program is Claude is not a shell at all.
+      if (!fg || fg.pid !== t.pid || isClaude(fg)) continue;
 
       if (labels["claude.shell"] === shell) {
         // Same shell, Claude gone: the person left it. Forget the session.
@@ -119,9 +157,8 @@ export default class ClaudeResume extends View {
       delete this.waiting[t.address];
       // Point the labels at this shell first, so it is never resumed twice.
       await hc(["label", t.address, `claude.shell=${shell}`]);
-      const cwd = labels["claude.cwd"];
-      await hc(["send", t.address, `${cwd ? `cd -- ${quote(cwd)} && ` : ""}claude --resume ${id}`]);
-      resumed.push(t.title || t.address);
+      await hc(["send", t.address, resumeCommand(fg, labels["claude.cwd"], id)]);
+      resumed.push(t.title || labels.where || t.address);
     }
 
     if (resumed.length) {
