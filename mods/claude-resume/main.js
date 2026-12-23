@@ -341,7 +341,7 @@ export default class ClaudeResume extends View {
       .child(h_flex().items_center().gap(10)
         .child(div().flex_1().text_size(15).font_semibold().text_color(t.foreground).child(done ? "Claude sessions are back" : "Resuming Claude sessions"))
         .child(div().flex_none().text_size(12).text_color(t.muted).child(total ? `${settled} of ${total}` : "")))
-      .child(div().text_color(t.muted).child("Herdr brought your terminals back after a restart. Claude is starting again in the tabs where it was running."))
+      .child(div().text_color(t.muted).child("Your terminals came back after a reboot or a Herdr restart. Claude is starting again in the tabs where it was running."))
       .child(h_flex().w_full().h(6).rounded(3).bg(t.raised).overflow_hidden()
         .child(div().h(6).rounded(3).bg(t.accent).w(`${Math.max(4, Math.round(share * 100))}%`).transition("width", 250)))
       .child(v_flex().gap(6).children(rows))

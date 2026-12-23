@@ -12,7 +12,7 @@ After a reboot, Herdr brings every terminal back as a plain shell. With this mod
   - PowerShell (`powershell.exe`, `pwsh`): `Set-Location -LiteralPath '<folder>'; if ($?) { claude --resume <session id> }`.
 - While that happens, a dialog in the middle of the dimmed window, 440 px wide, as tall as its content, on the theme's `popover` color with 18 px padding and 12 px between its parts, top to bottom:
   - a title in 15 px semibold, "Resuming Claude sessions", and on the right in 12 px `muted` the count "2 of 5" (tabs that are ready or did not start, of all). When all are settled the title reads "Claude sessions are back";
-  - one paragraph in `muted`: "Herdr brought your terminals back after a restart. Claude is starting again in the tabs where it was running.";
+  - one paragraph in `muted`: "Your terminals came back after a reboot or a Herdr restart. Claude is starting again in the tabs where it was running.";
   - a progress bar 6 px high with 3 px corners: `raised` track, `accent` fill. A waiting tab counts 0, a starting one a half, a ready or failed one 1; the fill is never under 4% and slides to its new width in 250 ms;
   - one row per tab, at most 8, then "and N more" in 12 px `dim`. A row is a mark 14 px wide, the tab's title (or its `where` label, or its address), and its state in 12 px on the right;
   - a last line in 11 px `dim`: "Esc hides this. The tabs keep loading."

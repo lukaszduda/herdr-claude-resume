@@ -14,7 +14,7 @@ Herdr restores your spaces, tabs and terminals after a reboot, but each terminal
 - When a labelled terminal comes back as a fresh shell, the mod types `claude --resume <id>` into it, in the session's folder:
   - POSIX shell (macOS, Linux): `cd -- '<folder>' && claude --resume <id>`
   - PowerShell (Windows): `Set-Location -LiteralPath '<folder>'; if ($?) { claude --resume <id> }`
-- While that happens, a dialog dims the window and lists the tabs with a progress bar, so you know to wait. Keys do not reach the shells while it is open. It closes on its own once every tab shows Claude again, and a notification says how many sessions are back. A tab where Claude has not appeared after 20 seconds is marked "did not start". Esc hides the dialog earlier; the tabs keep loading.
+- While that happens, a dialog dims the window, says that your terminals came back after a reboot, and lists the tabs with a progress bar, so you know to wait. Keys do not reach the shells while it is open. It closes on its own once every tab shows Claude again, and a notification says how many sessions are back. A tab where Claude has not appeared after 20 seconds is marked "did not start". Esc hides the dialog earlier; the tabs keep loading.
 - If you leave Claude yourself (`/exit`), the shell is still the same one, so the mod drops the labels and resumes nothing.
 
 The first look comes 0.3 seconds after Herdr opens. For the first 20 seconds the mod looks every 2 seconds, because herdr-core may still be bringing terminals back; after that, every 30 seconds. While sessions are coming back it looks every second and starts at most 4 Claudes per look.
