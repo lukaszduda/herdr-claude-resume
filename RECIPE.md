@@ -47,7 +47,8 @@ After a reboot, Herdr brings every terminal back as a plain shell. With this mod
 - `init` runs during `herdr-app check`: return before starting timers when `checking()` is true.
 - `hc ls --json` is a short listing; labels, pid and foreground come from `hc get`.
 - Skip terminals whose address contains `/` (other machines).
-- Needs `claude` on the shell's PATH. macOS and Linux: a POSIX shell. Windows: PowerShell; `cmd.exe` is not handled.
+- Needs `claude` on the shell's PATH. macOS and Linux: a POSIX shell. Windows: PowerShell; a `cmd.exe` tab gets the POSIX command, which fails there and starts nothing.
+- Recognises Claude Code's native binary only. An npm install shows `node` as the foreground program and is not recognised.
 - Windows:
   - `argv[0]` is a full path such as `C:\Users\<you>\.local\bin\claude.exe`, and the case varies (`claude.EXE` happens). Compare the last path part, without `.exe`, case-insensitively.
   - An idle PowerShell has the terminal's own pid as its foreground pid, as on macOS.

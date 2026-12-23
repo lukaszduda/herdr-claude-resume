@@ -66,7 +66,8 @@ The mod runs `hc` (list terminals, read and set labels, send the resume command)
 - Platforms:
   - Windows 11 with Windows PowerShell 5.1: tested. Noting a session, forgetting it after `/exit` and resuming a recovered terminal were checked with this version; an earlier version of the same logic resumed 9 sessions after a real reboot.
   - macOS and Linux: written for them, not tested on a real machine yet.
-- On Windows the terminal's shell must be PowerShell (`powershell.exe` or `pwsh`); `cmd.exe` is not handled.
+- On Windows the terminal's shell must be PowerShell (`powershell.exe` or `pwsh`). A `cmd.exe` tab gets the POSIX command, which fails there and starts nothing.
+- Claude Code is recognised by its native binary (`claude`, `claude.exe`), as the native installer puts it. An npm install runs under `node` and is not recognised.
 - Terminals whose own program is Claude (no shell under it, such as an agent started with `hc run`) are left alone.
 - Only terminals on this computer, not on other machines.
 
